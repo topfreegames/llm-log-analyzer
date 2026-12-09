@@ -498,10 +498,10 @@ class LogAnalyzer:
         filtered_lines = self.log_processor.filter_relevant_lines(tail_lines_list, context_lines=self.context_lines)
         
         if not filtered_lines:
-            filtered_lines = tail_lines_list
+            filtered_lines = [line.rstrip() for line in tail_lines_list]
             self.logger.warning(f"No lines matched the filters; analyzing all {len(filtered_lines)} tail lines instead.")
-        
-        self.logger.info(f"Filtered {len(filtered_lines)} relevant lines")
+        else:
+            self.logger.info(f"Filtered {len(filtered_lines)} relevant lines")
         
         filtered_text = '\n'.join(filtered_lines)
         if self.debug_output_dir:
