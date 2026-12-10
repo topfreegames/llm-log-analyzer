@@ -22,7 +22,7 @@ import time
 from llm_log_analyzer.providers import create_llm_provider
 from llm_log_analyzer.llm_client import AnalysisResult, LLMClient, resolve_failure_class_fallback
 from llm_log_analyzer.environment import get_provider_status
-from llm_log_analyzer.utils import get_confidence_emoji, load_list_from_file, load_string_from_file, MIN_CONFIDENCE_THRESHOLD, HIGH_CONFIDENCE_THRESHOLD
+from llm_log_analyzer.utils import get_confidence_emoji, load_list_from_file, load_string_from_file, MIN_CONFIDENCE_THRESHOLD
 from llm_log_analyzer.constants import *
 from llm_log_analyzer.presets import DEFAULT_PRESET, get_preset, is_valid_preset, list_presets
 from langchain_text_splitters import TokenTextSplitter
@@ -498,10 +498,10 @@ class LogAnalyzer:
         filtered_lines = self.log_processor.filter_relevant_lines(tail_lines_list, context_lines=self.context_lines)
         
         if not filtered_lines:
-            self.logger.warning("No filtered lines found.")
-            return self._create_success_result(), False
-        
-        self.logger.info(f"Filtered {len(filtered_lines)} relevant lines")
+            filtered_lines = [line.rstrip() for line in tail_lines_list]
+            self.logger.warning(f"No lines matched the filters; analyzing all {len(filtered_lines)} tail lines instead.")
+        else:
+            self.logger.info(f"Filtered {len(filtered_lines)} relevant lines")
         
         filtered_text = '\n'.join(filtered_lines)
         if self.debug_output_dir:
@@ -647,16 +647,6 @@ class LogAnalyzer:
             confidence=0.0,
             action_suggestion="Review the log file manually or check analyzer configuration",
             human_summary=f"Analysis failed: {message}"
-        )
-    
-    def _create_success_result(self) -> AnalysisResult:
-        """Create a result for no failures detected in the log."""
-        return AnalysisResult(
-            root_cause="No failures detected",
-            relevant_lines=[],
-            confidence=HIGH_CONFIDENCE_THRESHOLD,
-            action_suggestion="Log appears to indicate successful completion",
-            human_summary="No significant logs found in the file. The process appears to have completed successfully."
         )
     
     def save_results(self, result: AnalysisResult) -> Tuple[str, str]:

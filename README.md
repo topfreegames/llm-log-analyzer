@@ -602,7 +602,7 @@ llm-log-analyzer -P unity Editor.log --verbose
 
 ## Optimization
 
-- **Aggressive Filtering** – Irrelevant noise is stripped out automatically, keeping only error-related lines and context. This minimizes token usage while preserving diagnostic value.
+- **Aggressive Filtering** – Irrelevant noise is stripped out automatically, keeping only error-related lines and context. This minimizes token usage while preserving diagnostic value. If nothing matches, the whole tail (`--tail-lines`) is sent instead, so a failure the filters miss is still analyzed.
 
 - **Chunked Processing** – If the filtered log is still too large, it is split into smaller chunks. Each chunk is analyzed individually, and results are aggregated into a single root cause report.
 
