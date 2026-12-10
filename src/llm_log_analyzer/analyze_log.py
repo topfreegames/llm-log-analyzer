@@ -646,7 +646,8 @@ class LogAnalyzer:
             relevant_lines=[],
             confidence=0.0,
             action_suggestion="Review the log file manually or check analyzer configuration",
-            human_summary=f"Analysis failed: {message}"
+            human_summary=f"Analysis failed: {message}",
+            analysis_failed=True
         )
     
     def _create_success_result(self) -> AnalysisResult:
@@ -1048,6 +1049,9 @@ Examples:
             print(summary_text)
         
         # Exit with appropriate code for CI
+        if result.analysis_failed:
+            print(f"\n❌ Analysis failed: {result.root_cause}", file=sys.stderr)
+            sys.exit(2)
         if has_failures:
             print("\n❌ Failures detected!")
             sys.exit(1)

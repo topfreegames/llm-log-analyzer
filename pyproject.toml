@@ -41,6 +41,9 @@ dependencies = [
     "langchain-text-splitters>=0.2.0",
 ]
 
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
 [project.urls]
 Homepage = "https://github.com/renatoaf/llm-log-analyzer"
 Repository = "https://github.com/renatoaf/llm-log-analyzer"
