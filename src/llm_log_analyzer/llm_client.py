@@ -32,6 +32,8 @@ IMPORTANT:
 - Escape any quotes or special characters in strings
 - Keep string values concise and on single lines on root cause and action suggestion
 - For breaking lines in human summary, use `\\n`
+- `relevant_lines` are verbatim log lines that show the cause (the error, the failed check and its values), not the commands or generic echoes that report it
+- Never tell the reader to search or grep the log: quote the line that names the cause, and its values, in the root cause and summary
 """
 
 # Appended only when the caller supplies a class list, so the default prompt and

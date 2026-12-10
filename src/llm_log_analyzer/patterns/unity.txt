@@ -17,3 +17,6 @@ CocoaPods could not find compatible versions
 Found multiple specifications for
 does not define modules
 use_modular_headers!
+
+# Build quality gates (store-size budget, asset checks): the job fails on these markers
+status='WARNING'

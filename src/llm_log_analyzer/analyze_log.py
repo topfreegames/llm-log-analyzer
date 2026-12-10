@@ -16,6 +16,7 @@ import tiktoken
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 from dataclasses import asdict
+import io
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import time
@@ -26,6 +27,9 @@ from llm_log_analyzer.utils import get_confidence_emoji, load_list_from_file, lo
 from llm_log_analyzer.constants import *
 from llm_log_analyzer.presets import DEFAULT_PRESET, get_preset, is_valid_preset, list_presets
 from langchain_text_splitters import TokenTextSplitter
+
+TAIL_READ_SIZE = 64 * 1024
+
 
 class LogProcessor:
     """Handles log file processing, filtering, and chunking."""
@@ -54,49 +58,35 @@ class LogProcessor:
             List of lines from the end of the file
         """
         try:
+            if self.get_file_size(file_path) > 50 * 1024 * 1024:
+                self.logger.info("Large file detected, using optimized tail extraction...")
+                return self._extract_tail_large_file(file_path, num_lines)
             with open(file_path, 'r', encoding='utf-8', errors='replace') as f:
-                lines = []
-                
-                # For large files, seek to end and read backwards efficiently
-                file_size = self.get_file_size(file_path)
-                if file_size > 50 * 1024 * 1024:  # 50MB threshold
-                    self.logger.info("Large file detected, using optimized tail extraction...")
-                    return self._extract_tail_large_file(f, num_lines)
-                else:
-                    # For smaller files, read all lines and return the tail
-                    lines = f.readlines()
-                    return lines[-num_lines:] if len(lines) > num_lines else lines
+                lines = f.readlines()
+                return lines[-num_lines:] if len(lines) > num_lines else lines
                     
         except Exception as e:
             self.logger.error(f"Error reading file {file_path}: {e}")
             return []
     
-    def _extract_tail_large_file(self, file_handle, num_lines: int) -> List[str]:
+    def _extract_tail_large_file(self, file_path: str, num_lines: int) -> List[str]:
         """Extract tail lines from very large files using seek."""
-        lines = []
-        buffer_size = 8192
-        file_handle.seek(0, 2)  # Go to end
-        file_size = file_handle.tell()
-        
-        position = file_size
-        line_count = 0
-        
-        while position > 0 and line_count < num_lines:
-            read_size = min(buffer_size, position)
-            position -= read_size
-            
-            file_handle.seek(position)
-            chunk = file_handle.read(read_size)
-            
-            chunk_lines = chunk.split('\n')
-            if position == 0:
-                lines = chunk_lines + lines
-            else:
-                lines = chunk_lines[1:] + lines
-                
-            line_count = len(lines)
-        
-        return lines[-num_lines:] if len(lines) > num_lines else lines
+        # Bytes, not text: a line cut at a chunk edge is joined to its other half, never dropped.
+        chunks, newlines = [], 0
+        with open(file_path, 'rb') as f:
+            position = f.seek(0, 2)
+            while position > 0 and newlines <= num_lines:
+                read_size = min(TAIL_READ_SIZE, position)
+                position -= read_size
+                f.seek(position)
+                chunk = f.read(read_size)
+                chunks.append(chunk)
+                newlines += chunk.count(b'\n')
+        text = b''.join(reversed(chunks)).decode('utf-8', errors='replace')
+        lines = io.StringIO(text, newline=None).readlines()
+        if position > 0:
+            lines = lines[1:]
+        return lines[-num_lines:]
     
     def filter_relevant_lines(self, lines: List[str], context_lines: int = 100) -> List[str]:
         """
