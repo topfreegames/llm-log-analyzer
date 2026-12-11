@@ -48,4 +48,5 @@ class ClaudeProvider(LLMProvider):
             # No temperature: the SDK (>= 1.0) and Claude 5 models reject sampling parameters.
             messages=messages
         )
-        return response.content[0].text
+        # Models may put a thinking block before the answer; the answer is the text blocks.
+        return "".join(block.text for block in response.content if block.type == "text")

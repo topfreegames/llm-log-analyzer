@@ -20,9 +20,9 @@ ANSWER = {
 
 
 class FakeGateway:
-    """Records each request's headers and body; answers 200 with ANSWER, or 401 when status=401."""
+    """Records each request's headers and body; answers 200 with `answer`, or 401 when status=401."""
 
-    def __init__(self, status=200):
+    def __init__(self, status=200, answer=ANSWER):
         self.requests = []
         gateway = self
 
@@ -30,7 +30,7 @@ class FakeGateway:
             def do_POST(self):
                 body = self.rfile.read(int(self.headers["Content-Length"]))
                 gateway.requests.append((dict(self.headers), json.loads(body)))
-                payload = ANSWER if status == 200 else {"error_code": 401, "message": "Credential was not sent"}
+                payload = answer if status == 200 else {"error_code": 401, "message": "Credential was not sent"}
                 data = json.dumps(payload).encode()
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -120,3 +120,16 @@ def test_the_cli_reports_a_failed_analysis_instead_of_no_failures(tmp_path):
     assert run.returncode == 2
     assert "No significant failures" not in run.stdout
     assert "Analysis failed" in run.stderr
+
+
+def test_the_answer_is_the_text_after_a_thinking_block(monkeypatch):
+    gw = FakeGateway(answer={**ANSWER, "content": [
+        {"type": "thinking", "thinking": "the log shows a compile error", "signature": "sig"},
+        {"type": "text", "text": "Root cause: compile error"},
+    ]})
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", gw.url)
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "gateway-token")
+    try:
+        assert ClaudeProvider()._make_api_request("m", "log") == "Root cause: compile error"
+    finally:
+        gw.close()
