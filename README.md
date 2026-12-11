@@ -67,6 +67,13 @@ export OPENAI_API_KEY="your_openai_api_key"
 export ANTHROPIC_API_KEY="your_anthropic_api_key"
 ```
 
+Behind a gateway or proxy that takes a Bearer token instead of an Anthropic API key:
+
+```bash
+export ANTHROPIC_BASE_URL="https://your-gateway/anthropic"
+export ANTHROPIC_AUTH_TOKEN="your_gateway_token"  # wins over ANTHROPIC_API_KEY
+```
+
 or
 
 ```bash

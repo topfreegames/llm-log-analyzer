@@ -2,9 +2,10 @@
 Claude/Anthropic LLM provider implementation.
 """
 
+import os
 from typing import Optional
 from llm_log_analyzer.environment import PROVIDER_API_KEYS
-from .base import LLMProvider, TEMPERATURE, MAX_OUTPUT_TOKENS
+from .base import LLMProvider, MAX_OUTPUT_TOKENS
 from .types import LLMProviderType
 
 class ClaudeProvider(LLMProvider):
@@ -12,12 +13,17 @@ class ClaudeProvider(LLMProvider):
     
     def __init__(self, api_key: Optional[str] = None, **kwargs):
         super().__init__(api_key or PROVIDER_API_KEYS[LLMProviderType.CLAUDE.value], **kwargs)
+        # A gateway in front of the API (ANTHROPIC_BASE_URL) may take only a Bearer token. The SDK
+        # ignores ANTHROPIC_AUTH_TOKEN once it is handed an api_key, so pass the token explicitly.
+        auth_token = os.getenv("ANTHROPIC_AUTH_TOKEN")
         try:
             from anthropic import Anthropic
-            if self.api_key:
+            if auth_token:
+                self.client = Anthropic(auth_token=auth_token)
+            elif self.api_key:
                 self.client = Anthropic(api_key=self.api_key)
             else:
-                raise Exception("Claude API key is required")
+                raise Exception("Claude API key (ANTHROPIC_API_KEY) or auth token (ANTHROPIC_AUTH_TOKEN) is required")
         except ImportError:
             raise ImportError("anthropic package is required for Claude provider. Install requirements with: pip install -r requirements.txt")
     
@@ -39,7 +45,7 @@ class ClaudeProvider(LLMProvider):
         response = self.client.messages.create(
             model=model,
             max_tokens=MAX_OUTPUT_TOKENS,
-            temperature=TEMPERATURE,
+            # No temperature: the SDK (>= 1.0) and Claude 5 models reject sampling parameters.
             messages=messages
         )
         return response.content[0].text

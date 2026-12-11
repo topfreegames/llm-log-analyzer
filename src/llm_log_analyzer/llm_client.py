@@ -155,6 +155,8 @@ class AnalysisResult:
     classification_context: str = ""
     models_used: List[str] = field(default_factory=list)
     model_fallbacks: List[str] = field(default_factory=list)
+    # True when no analysis was produced (e.g. every model call failed), as opposed to "no failures found".
+    analysis_failed: bool = False
 
 class LLMAnalyzer:
     """Handles analysis logic and prompting using an LLM provider."""
