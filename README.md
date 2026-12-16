@@ -176,12 +176,17 @@ The analyzer generates two output files:
   "action_suggestion": "Add a definition for the 'Armadillo' character to the 'CharacterEnum' enum in the CharacterSoundControllerFactory.cs file. Ensure the enum is updated whenever new characters are introduced.",
   "human_summary": "The Unity build failed due to a script compilation error. The error message indicates that `CharacterEnum` is missing a definition for 'Armadillo'.  This likely happened because a new character, 'Armadillo', was added without updating the corresponding enum. To fix this, add a new entry for 'Armadillo' to the `CharacterEnum` enum in the `CharacterSoundControllerFactory.cs` file.",
   "failure_class": "",
-  "classification_context": ""
+  "classification_context": "",
+  "token_usage": {
+    "claude-haiku-5-5": {"input_tokens": 41250, "output_tokens": 1830},
+    "claude-sonnet-5-5": {"input_tokens": 2400, "output_tokens": 610}
+  }
 }
 ```
 
-Both fields are empty unless `--failure-classes` is supplied; see
-[Classifying failures](#classifying-failures).
+`failure_class` and `classification_context` are empty unless `--failure-classes` is supplied; see
+[Classifying failures](#classifying-failures). `token_usage` holds the tokens each model used across
+every call, as the provider reported them, so callers can work out the cost of an analysis.
 
 ### Classifying failures
 

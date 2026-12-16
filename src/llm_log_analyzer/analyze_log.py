@@ -1009,6 +1009,7 @@ Examples:
         provider = analyzer.llm_client.provider
         result.models_used = list(dict.fromkeys(provider.models_used))
         result.model_fallbacks = list(dict.fromkeys(provider.model_fallbacks))
+        result.token_usage = {model: dict(tokens) for model, tokens in provider.token_usage.items()}
         
         _, markdown_path = analyzer.save_results(result)
         

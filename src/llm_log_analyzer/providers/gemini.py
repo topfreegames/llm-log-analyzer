@@ -85,6 +85,11 @@ class GeminiProvider(LLMProvider):
             config=config,
         )
 
+        usage = getattr(response, "usage_metadata", None)
+        if usage is not None:
+            self._record_usage(model, input_tokens=getattr(usage, "prompt_token_count", 0),
+                               output_tokens=getattr(usage, "candidates_token_count", 0))
+
         if response.candidates and getattr(response.candidates[0], "finish_reason", None) == "SAFETY":
             raise Exception("Response was blocked by safety filters. Try rephrasing the input.")
 

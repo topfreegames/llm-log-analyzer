@@ -45,6 +45,9 @@ class BedrockProvider(LLMProvider):
             )
             
             response_body = json.loads(response['body'].read())
+            usage = response_body.get('usage') or {}
+            self._record_usage(model_id, input_tokens=usage.get('input_tokens', 0),
+                               output_tokens=usage.get('output_tokens', 0))
             return self._extract_response_text(response_body)
             
         except Exception as e:

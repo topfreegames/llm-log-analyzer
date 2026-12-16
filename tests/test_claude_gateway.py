@@ -133,3 +133,43 @@ def test_the_answer_is_the_text_after_a_thinking_block(monkeypatch):
         assert ClaudeProvider()._make_api_request("m", "log") == "Root cause: compile error"
     finally:
         gw.close()
+
+
+def test_token_usage_adds_up_per_model(monkeypatch):
+    gw = FakeGateway(answer={**ANSWER, "usage": {"input_tokens": 120, "output_tokens": 30, "cache_read_input_tokens": 10}})
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", gw.url)
+    monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "gateway-token")
+    try:
+        provider = ClaudeProvider(max_retries=0)
+        provider.make_request("haiku", "chunk 1")
+        provider.make_request("haiku", "chunk 2")
+        provider.make_request("sonnet", "aggregate")
+    finally:
+        gw.close()
+
+    assert provider.token_usage == {
+        "haiku": {"input_tokens": 240, "output_tokens": 60, "cache_read_input_tokens": 20},
+        "sonnet": {"input_tokens": 120, "output_tokens": 30, "cache_read_input_tokens": 10},
+    }
+
+
+def test_the_cli_writes_token_usage_into_the_analysis(tmp_path):
+    verdict = json.dumps({"root_cause": "compile error", "relevant_lines": ["error CS0103"], "confidence": 0.9,
+                          "action_suggestion": "fix it", "human_summary": "compile error"})
+    gw = FakeGateway(answer={**ANSWER, "content": [{"type": "text", "text": verdict}],
+                             "usage": {"input_tokens": 100, "output_tokens": 20}})
+    log = tmp_path / "build.log"
+    log.write_text("compiling\nerror CS0103: The name 'missingArgument' does not exist\nBuild failed\n")
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}, "ANTHROPIC_BASE_URL": gw.url, "ANTHROPIC_AUTH_TOKEN": "token"}
+    try:
+        subprocess.run(
+            [sys.executable, "-m", "llm_log_analyzer.analyze_log", "--quiet", "--provider", "claude",
+             "--chunk-model", "haiku", "--aggregation-model", "sonnet", "-o", str(tmp_path / "out"), str(log)],
+            env=env, capture_output=True, text=True, timeout=120,
+        )
+    finally:
+        gw.close()
+
+    usage = json.loads((tmp_path / "out" / "analysis.json").read_text())["token_usage"]
+    # A log this short skips the chunk step, so only the aggregation model answers.
+    assert usage == {"sonnet": {"input_tokens": 100, "output_tokens": 20}}

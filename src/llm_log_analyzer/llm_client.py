@@ -157,6 +157,8 @@ class AnalysisResult:
     classification_context: str = ""
     models_used: List[str] = field(default_factory=list)
     model_fallbacks: List[str] = field(default_factory=list)
+    # Tokens per model, e.g. {"claude-sonnet-5-5": {"input_tokens": 1200, "output_tokens": 300}}.
+    token_usage: Dict[str, Dict[str, int]] = field(default_factory=dict)
     # True when no analysis was produced (e.g. every model call failed), as opposed to "no failures found".
     analysis_failed: bool = False
 
