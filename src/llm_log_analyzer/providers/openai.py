@@ -39,6 +39,11 @@ class OpenAIProvider(LLMProvider):
             temperature=TEMPERATURE
         )
         
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            self._record_usage(model, input_tokens=getattr(usage, "input_tokens", 0),
+                               output_tokens=getattr(usage, "output_tokens", 0))
+
         if not response.output or not response.output[0].content:
             raise RuntimeError("Empty response received from OpenAI API")
         

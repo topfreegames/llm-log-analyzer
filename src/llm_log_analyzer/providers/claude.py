@@ -48,5 +48,11 @@ class ClaudeProvider(LLMProvider):
             # No temperature: the SDK (>= 1.0) and Claude 5 models reject sampling parameters.
             messages=messages
         )
+        usage = getattr(response, "usage", None)
+        if usage is not None:
+            self._record_usage(model, input_tokens=getattr(usage, "input_tokens", 0),
+                               output_tokens=getattr(usage, "output_tokens", 0),
+                               cache_read_input_tokens=getattr(usage, "cache_read_input_tokens", 0),
+                               cache_creation_input_tokens=getattr(usage, "cache_creation_input_tokens", 0))
         # Models may put a thinking block before the answer; the answer is the text blocks.
         return "".join(block.text for block in response.content if block.type == "text")

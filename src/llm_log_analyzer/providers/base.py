@@ -4,6 +4,7 @@ Base classes and constants for LLM providers.
 
 import time
 import logging
+import threading
 from abc import ABC, abstractmethod
 from typing import Dict, List, Optional
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
@@ -25,6 +26,17 @@ class LLMProvider(ABC):
         self.models_used: List[str] = []
         self.model_fallbacks: List[str] = []
         self._answered_model: Optional[str] = None
+        # Tokens per model across every call, for cost reporting; chunks run in parallel threads.
+        self.token_usage: Dict[str, Dict[str, int]] = {}
+        self._usage_lock = threading.Lock()
+
+    def _record_usage(self, model: str, **tokens: Optional[int]) -> None:
+        """Add one response's token counts (input_tokens, output_tokens, ...) to the model's totals."""
+        with self._usage_lock:
+            totals = self.token_usage.setdefault(model, {})
+            for kind, count in tokens.items():
+                if count:
+                    totals[kind] = totals.get(kind, 0) + int(count)
     
     @abstractmethod
     def get_default_chunk_model(self) -> str:
