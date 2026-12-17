@@ -21,6 +21,9 @@ DEFAULT_FILTER_KEYWORDS: List[str] = [
     "access violation", "null reference", "stack overflow"
 ]
 
+# Lines kept whatever the preset or keywords: build-status markers that fail a build without an error word.
+ALWAYS_KEEP_REGEX = r"##(?:jenkins|teamcity)\[message\b[^\]]*status='(?:WARNING|ERROR|FAILURE)'|Failed check:"
+
 # Performance Tuning Constants
 DEFAULT_MAX_PARALLEL_CHUNKS = 4
 DEFAULT_MAX_CHUNKS = 20

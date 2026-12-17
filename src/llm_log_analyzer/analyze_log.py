@@ -25,6 +25,8 @@ from llm_log_analyzer.llm_client import AnalysisResult, LLMClient, resolve_failu
 from llm_log_analyzer.environment import get_provider_status
 from llm_log_analyzer.utils import get_confidence_emoji, load_list_from_file, load_string_from_file, MIN_CONFIDENCE_THRESHOLD
 from llm_log_analyzer.constants import *
+
+ALWAYS_KEEP_RE = re.compile(ALWAYS_KEEP_REGEX)
 from llm_log_analyzer.presets import DEFAULT_PRESET, get_preset, is_valid_preset, list_presets
 from langchain_text_splitters import TokenTextSplitter
 
@@ -110,7 +112,7 @@ class LogProcessor:
             if not line_stripped:
                 continue
                 
-            if (self.filter_keywords_regex.search(line_stripped) or 
+            if (self.filter_keywords_regex.search(line_stripped) or ALWAYS_KEEP_RE.search(line_stripped) or
                 any(pattern in line_stripped for pattern in self.filter_patterns)):
                 relevant_indices.append(i)
         

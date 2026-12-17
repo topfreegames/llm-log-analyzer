@@ -173,3 +173,16 @@ def test_the_cli_writes_token_usage_into_the_analysis(tmp_path):
     usage = json.loads((tmp_path / "out" / "analysis.json").read_text())["token_usage"]
     # A log this short skips the chunk step, so only the aggregation model answers.
     assert usage == {"sonnet": {"input_tokens": 100, "output_tokens": 20}}
+
+
+def test_a_quality_gate_marker_survives_the_filter_far_from_any_error():
+    from llm_log_analyzer.analyze_log import LogProcessor, ALWAYS_KEEP_RE
+    import re
+    marker = "##jenkins[message text='Estimated store size larger than 156237824' status='WARNING']"
+    lines = [f"build step {i}" for i in range(2000)]
+    lines[100] = marker
+    lines[1990] = "ERROR: Job failed: exit code 3"
+    keep = LogProcessor(filter_patterns=[], filter_keywords_regex=re.compile(r"\b(error)\b", re.I)).filter_relevant_lines(lines, 5)
+    assert any(marker in line for line in keep)
+    assert ALWAYS_KEEP_RE.search("🚦 Failed check: Estimated store size larger than 1")
+    assert not ALWAYS_KEEP_RE.search("##jenkins[buildStatisticValue key='x' value='1']")

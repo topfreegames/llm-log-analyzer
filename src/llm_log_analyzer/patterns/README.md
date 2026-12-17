@@ -23,3 +23,5 @@ fatal
 
 - `generic.txt` - General purpose patterns for common errors
 - `unity.txt` - Unity game engine specific build log patterns
+
+Whatever the preset, lines with a build-status marker (`##jenkins[message ... status='WARNING']`, TeamCity's too) or `Failed check:` are always kept: they fail a build without an error word.
